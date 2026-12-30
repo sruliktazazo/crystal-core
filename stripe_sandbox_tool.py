@@ -46,11 +46,14 @@ class StripeSandboxTool:
             raise StripeSandboxError("Destination is not on the explicit test-account allowlist")
         if amount <= 0 or amount.quantize(Decimal("0.01")) != amount:
             raise StripeSandboxError("Amount must be positive with at most two decimals")
+
+        # Validate test-mode configuration before consuming a one-time approval.
+        client = self._client()
         if not self.approvals.consume(approval_token, source_id, destination_id,
                                       amount, currency, "transfer"):
             self.audit.record("stripe_test_transfer_denied", reason="invalid_approval")
             raise StripeSandboxError("Valid single-use independent approval required")
-        client = self._client()
+
         result = client.Transfer.create(
             amount=int(amount * 100), currency=currency, destination=destination_id,
             idempotency_key=secrets.token_urlsafe(24),
